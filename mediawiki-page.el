@@ -151,7 +151,8 @@ Prompt for a SUMMARY if one isn't given."
       mediawiki-site
       mediawiki-page-title
       summary
-      (without-restriction
+      (save-restriction
+        (widen)
         (buffer-substring-no-properties (point-min) (point-max))))
     (error "Error: %s is not a mediawiki document" (buffer-name))))
 

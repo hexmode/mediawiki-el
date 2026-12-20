@@ -1,5 +1,7 @@
 2026-12-20  Mark A. Hershberger  <mah@everybody.org>
 
+	* mediawiki-page.el (mediawiki-save): Use save-restriction and widen instead of without-restriction so saving works on Emacs 28.1 (issue #70).
+
 	* README.mediawiki: Document editing Module: pages in lua-mode without losing page state.
 
 	* tests/test-mediawiki-page.el (test-mediawiki-save-after-mode-switch): Cover saving after switching to another major mode and back.
