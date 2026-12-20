@@ -1,5 +1,9 @@
 2026-12-20  Mark A. Hershberger  <mah@everybody.org>
 
+	* mediawiki.el: Bump version to 4.4.0.
+
+	* mediawiki-core.el (mediawiki-version): Bump version to 4.4.0; this is the User-Agent value.
+
 	* README.mediawiki: Document following title normalizations and the option to disable it.
 
 	* tests/test-mediawiki-api-json.el (test-mw-api-query-revisions-preserves-normalized): Cover preserving normalizations, following them (including chains and the disabled option), and querying a normalized title.
