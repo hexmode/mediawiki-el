@@ -1,3 +1,14 @@
+2026-12-20  Mark A. Hershberger  <mah@everybody.org>
+
+	* README.mediawiki: Document following title normalizations and the option to disable it.
+
+	* tests/test-mediawiki-api-json.el (test-mw-api-query-revisions-preserves-normalized): Cover preserving normalizations, following them (including chains and the disabled option), and querying a normalized title.
+
+	* mediawiki-api.el (mediawiki-follow-title-normalizations): New user option: follow title normalizations returned by the query API (issue #71).  Defaults to t; set to nil to match titles literally.
+	(mediawiki-api-query-revisions): Preserve the `normalized' list from the query response in the returned pagelist.
+	(mediawiki-pagelist--normalized-title): New helper: apply the query API's title normalizations, following chains and avoiding cycles.
+	(mediawiki-pagelist-find-page): Follow normalized titles when the user option is enabled, so typing WP:Teahouse finds Wikipedia:Teahouse (issue #71).
+
 2026-11-17  Mark A. Hershberger  <mah@everybody.org>
 
 	* mediawiki-core.el (mediawiki-version): Bump version to 4.3.1;

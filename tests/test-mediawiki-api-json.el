@@ -250,6 +250,82 @@ integer, which is what `mediawiki-history-view-revision' passes on."
                                 #'ignore))
     (should (string-match-p "revid=1382181600" data))))
 
+;;; 13. Title normalizations from the query API (issue #71)
+
+(ert-deftest test-mw-api-query-revisions-preserves-normalized ()
+  "`mediawiki-api-query-revisions' keeps the query API's normalizations."
+  (cl-letf (((symbol-function 'mediawiki-api-call)
+             (lambda (_site _action _args)
+               '((curtimestamp . "2024-01-01")
+                 (query . ((normalized . (((from . "WP:Teahouse")
+                                           (to . "Wikipedia:Teahouse"))))
+                           (pages . ((\1 . ((pageid . 1)
+                                            (ns . 4)
+                                            (title . "Wikipedia:Teahouse")))))))))))
+    (let ((result (mediawiki-api-query-revisions
+                   "TestSite" "WP:Teahouse" '("content"))))
+      (should (equal '(((from . "WP:Teahouse")
+                        (to . "Wikipedia:Teahouse")))
+                     (alist-get 'normalized result))))))
+
+(ert-deftest test-mw-pagelist-find-page-follows-normalization ()
+  "`mediawiki-pagelist-find-page' follows the API's title normalizations.
+This covers the issue #71 example: asking for WP:Teahouse finds the
+returned Wikipedia:Teahouse page."
+  (let ((pagelist '((curtimestamp . "2024-01-01")
+                    (normalized . (((from . "WP:Teahouse")
+                                    (to . "Wikipedia:Teahouse"))))
+                    (pages . ((\1 . ((pageid . 1)
+                                     (ns . 4)
+                                     (title . "Wikipedia:Teahouse"))))))))
+    (let ((mediawiki-follow-title-normalizations t))
+      (let ((found (mediawiki-pagelist-find-page pagelist "WP:Teahouse")))
+        (should found)
+        (should (string= "Wikipedia:Teahouse"
+                         (mediawiki-page-get-title found)))))
+    (let ((mediawiki-follow-title-normalizations nil))
+      (should-not (mediawiki-pagelist-find-page pagelist "WP:Teahouse")))))
+
+(ert-deftest test-mw-pagelist-find-page-follows-chained-normalization ()
+  "Normalizations are followed transitively, with cycle protection."
+  (let ((pagelist '((curtimestamp . "2024-01-01")
+                    (normalized . (((from . "foo_bar") (to . "Foo bar"))
+                                   ((from . "Foo bar") (to . "Foo Bar"))))
+                    (pages . ((\1 . ((pageid . 1)
+                                     (title . "Foo Bar"))))))))
+    (let ((mediawiki-follow-title-normalizations t))
+      (should (string= "Foo Bar"
+                       (mediawiki-page-get-title
+                        (mediawiki-pagelist-find-page pagelist "foo_bar"))))))
+  (let ((pagelist '((curtimestamp . "2024-01-01")
+                    (normalized . (((from . "A") (to . "B"))
+                                   ((from . "B") (to . "A"))))
+                    (pages . ((\1 . ((pageid . 1) (title . "B"))))))))
+    (let ((mediawiki-follow-title-normalizations t))
+      (should (string= "B"
+                       (mediawiki-page-get-title
+                        (mediawiki-pagelist-find-page pagelist "A")))))))
+
+(ert-deftest test-mw-api-query-title-follows-normalization ()
+  "`mediawiki-api-query-title' returns the page behind a normalized title."
+  (let ((response
+         '((curtimestamp . "2024-01-01")
+           (query . ((normalized . (((from . "WP:Teahouse")
+                                     (to . "Wikipedia:Teahouse"))))
+                     (pages . ((\1 . ((pageid . 1)
+                                      (ns . 4)
+                                      (title . "Wikipedia:Teahouse")
+                                      (revisions . (((revid . 100)
+                                                     (slots . ((main . ((* . "Welcome")))))))))))))))))
+    (cl-letf (((symbol-function 'mediawiki-api-call)
+               (lambda (_site _action _args) response)))
+      (let ((page (mediawiki-api-query-title "TestSite" "WP:Teahouse")))
+        (should page)
+        (should (string= "Wikipedia:Teahouse"
+                         (mediawiki-page-get-title page)))
+        (should (string= "Welcome"
+                         (mediawiki-page-get-revision page 0 'content)))))))
+
 (provide 'test-mediawiki-api-xml)
 
 ;;; test-mediawiki-api-xml.el ends here

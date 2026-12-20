@@ -40,6 +40,19 @@
 (declare-function mediawiki-oauth-make-auth-header "mediawiki-oauth")
 (declare-function mediawiki-oauth-get-access-token "mediawiki-oauth")
 
+;;; Title Normalization
+
+(defcustom mediawiki-follow-title-normalizations t
+  "Whether to follow title normalizations returned by the query API.
+The MediaWiki query API reports how it rewrote the requested
+titles, for example \"WP:Teahouse\" to \"Wikipedia:Teahouse\" or
+\"Main_Page\" to \"Main Page\", in a `normalized' list.  When
+non-nil, `mediawiki-pagelist-find-page' follows those mappings so a
+page the API returned can be found by the title the user typed.
+Set this to nil to match titles literally as before."
+  :type 'boolean
+  :group 'mediawiki)
+
 ;;; API URL Construction
 
 (defun mediawiki-make-api-url (&optional sitename)
@@ -172,9 +185,13 @@ fetch.  LIMIT is the upper bound on the number of results to give."
                        (cons "rvlimit" (mediawiki-api-param limit)))
                      (cons "rvprop" (mediawiki-api-param props))
                      (cons "rvslots" "main")
-                     (cons "curtimestamp" "1")))))
-    (list (cons 'curtimestamp (alist-get 'curtimestamp result))
-          (cons 'pages (alist-get 'pages (alist-get 'query result))))))
+                     (cons "curtimestamp" "1"))))
+         (query (alist-get 'query result)))
+    (append
+      (list (cons 'curtimestamp (alist-get 'curtimestamp result))
+            (cons 'pages (alist-get 'pages query)))
+      (when-let* ((normalized (alist-get 'normalized query)))
+        (list (cons 'normalized normalized))))))
 
 (defun mediawiki-api-query-title (sitename title)
   "Query SITENAME for TITLE."
@@ -206,15 +223,46 @@ If BIT is nil, return the whole revision alist."
 
 ;;; Page List Utilities
 
+(defun mediawiki-pagelist--normalized-title (title normalizations)
+  "Return TITLE with NORMALIZATIONS from the query API applied.
+NORMALIZATIONS is the `normalized' list from a query response, an
+alist of entries with `from' and `to' keys.  Follow chains of
+mappings, ignoring any that would revisit a title."
+  (let ((current title)
+        (seen (list title))
+        (changed t))
+    (while (and changed normalizations)
+      (setq changed nil)
+      (dolist (normalization normalizations)
+        (let ((from (alist-get 'from normalization))
+              (to (alist-get 'to normalization)))
+          (when (and from to
+                     (not (string= current to))
+                     (not (member to seen))
+                     (or (string= from current)
+                         (string= (mediawiki-translate-pagename from) current)
+                         (string= from (mediawiki-translate-pagename current))))
+            (setq current to
+                  seen (cons to seen)
+                  changed t)))))
+    current))
+
 (defun mediawiki-pagelist-find-page (pagelist title)
-  "Given PAGELIST, extract the information for TITLE."
-  (let ((starttimestamp (alist-get 'curtimestamp pagelist))
-        (pages (alist-get 'pages pagelist))
-        page)
+  "Given PAGELIST, extract the information for TITLE.
+When `mediawiki-follow-title-normalizations' is non-nil, follow the
+API's title normalizations in PAGELIST before matching TITLE."
+  (let* ((starttimestamp (alist-get 'curtimestamp pagelist))
+         (pages (alist-get 'pages pagelist))
+         (lookup-title
+          (if mediawiki-follow-title-normalizations
+              (mediawiki-pagelist--normalized-title
+               title (alist-get 'normalized pagelist))
+            title))
+         (translated-title (mediawiki-translate-pagename lookup-title))
+         page)
     (dolist (p pages)
       (let ((page-data (cdr p)))
-        (when (string= (alist-get 'title page-data)
-                       (mediawiki-translate-pagename title))
+        (when (string= (alist-get 'title page-data) translated-title)
           (setq page page-data))))
     (when page
       (push (cons 'starttimestamp starttimestamp) page)

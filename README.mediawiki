@@ -13,6 +13,7 @@ The package has been reorganized into a modular structure for better maintainabi
 * Discussion page browser with reply and new-thread support; replies are indented relative to the comment being answered.  Includes a support desk wrapper.  See [https://github.com/hexmode/mediawiki-el/blob/master/DISCUSSION-TOOLS.mediawiki DISCUSSION-TOOLS.mediawiki] for how to use it, and [https://github.com/hexmode/mediawiki-el/blob/master/VILLAGE-PUMP.md VILLAGE-PUMP.md] for a walk-through at the Wikipedia Village Pump.
 * <code>completion-at-point</code> for <code>[[wiki links]]</code>, including through company-mode's <code>company-capf</code> backend.
 * Password/clientlogin authentication with auth-source support, and OAuth 2.0.
+* Page lookup follows the query API's title normalizations (for example, opening <code>WP:Teahouse</code> finds <code>Wikipedia:Teahouse</code>); customize <code>mediawiki-follow-title-normalizations</code> to turn this off.
 
 === Installation ===
 
