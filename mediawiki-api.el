@@ -228,8 +228,12 @@ If BIT is nil, return the whole revision alist."
     (alist-get 'main slots)))
 
 (defun mediawiki-page-get-content-model (page)
-  "Return the content model of PAGE's latest revision, or nil."
-  (alist-get 'contentmodel (mediawiki-page--main-slot page)))
+  "Return the content model MediaWiki assigns to PAGE, or nil.
+The query API's prop=info reports `contentmodel' even for a page that
+does not exist yet; fall back to the latest revision's slot for older
+responses."
+  (or (alist-get 'contentmodel page)
+      (alist-get 'contentmodel (mediawiki-page--main-slot page))))
 
 (defun mediawiki-page-get-content-format (page)
   "Return the content format of PAGE's latest revision, or nil."

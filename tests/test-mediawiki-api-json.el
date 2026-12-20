@@ -327,13 +327,20 @@ returned Wikipedia:Teahouse page."
                          (mediawiki-page-get-revision page 0 'content)))))))
 
 (ert-deftest test-mw-page-get-content-model-and-format ()
-  "Extract `contentmodel' and `contentformat' from the main revision slot."
+  "Extract content model from prop=info or slot, and format from the slot."
   (let ((page '((title . "MediaWiki:Common.css")
                 (revisions . (((slots . ((main . ((contentmodel . "css")
                                                   (contentformat . "text/css")
                                                   (* . "body {}")))))))))))
     (should (equal "css" (mediawiki-page-get-content-model page)))
-    (should (equal "text/css" (mediawiki-page-get-content-format page)))))
+    (should (equal "text/css" (mediawiki-page-get-content-format page))))
+  ;; MediaWiki's prop=info reports contentmodel for missing pages too.
+  (let ((missing '((ns . 2)
+                   (title . "User:MarkAHershberger/vector-2022.css")
+                   (missing . t)
+                   (contentmodel . "css"))))
+    (should (equal "css" (mediawiki-page-get-content-model missing)))
+    (should-not (mediawiki-page-get-content-format missing))))
 
 (provide 'test-mediawiki-api-xml)
 

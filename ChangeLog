@@ -1,5 +1,16 @@
 2026-12-20  Mark A. Hershberger  <mah@everybody.org>
 
+	* README.mediawiki: Document that content models come from the query API's prop=info, including for pages that do not exist yet.
+
+	* tests/test-mediawiki-api-json.el (test-mw-page-get-content-model-and-format): Cover extracting contentmodel from prop=info for a missing page.
+
+	* tests/test-mediawiki-page.el (test-mediawiki-save-metadata-new-page-uses-api-content-model): Cover missing-page content models supplied by prop=info, including User:MarkAHershberger/vector-2022.css, and verify no title guessing occurs without one.
+	(test-mediawiki-edit-uses-api-content-model-for-new-page): Cover opening the new User CSS page in css-mode using the API content model.
+
+	* mediawiki-page.el (mediawiki-save-metadata): Take the new-page content model from the API's prop=info response instead of guessing from title patterns; remove mediawiki-title-content-models and mediawiki-page--infer-content-model.
+
+	* mediawiki-api.el (mediawiki-page-get-content-model): Prefer the page-level contentmodel returned by prop=info, which MediaWiki supplies even for missing pages, and fall back to the revision slot.
+
 	* README.mediawiki: Document title-based content-model inference for new pages.
 
 	* tests/test-mediawiki-page.el (test-mediawiki-save-metadata-infers-new-page-type): Cover inferring content models and formats for new pages by title and namespace.

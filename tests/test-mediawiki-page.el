@@ -387,8 +387,8 @@
             (should (string= (buffer-string) "body {}")))
         (kill-buffer buffer)))))
 
-(ert-deftest test-mediawiki-save-metadata-infers-new-page-type ()
-  "New pages infer content model and format from their title or namespace."
+(ert-deftest test-mediawiki-save-metadata-new-page-uses-api-content-model ()
+  "New pages take content model and format from the API's prop=info."
   (dolist (case '(("MediaWiki:New.css" "css" "text/css")
                   ("MediaWiki:New.js" "javascript" "text/javascript")
                   ("Data:New.tab" "json" "application/json")
@@ -396,23 +396,26 @@
                   ("User:MarkAHershberger/vector-2022.css" "css" "text/css")
                   ("Module:New" "Scribunto" "text/plain")))
     (with-temp-buffer
-      (let ((title (nth 0 case)))
-        (mediawiki-save-metadata "TestSite"
-                                 `((title . ,title) (missing . "")))
-        (should (equal mediawiki-content-model (nth 1 case)))
+      (let* ((title (nth 0 case))
+             (model (nth 1 case)))
+        (mediawiki-save-metadata
+         "TestSite"
+         `((title . ,title)
+           (missing . t)
+           (contentmodel . ,model)))
+        (should (equal mediawiki-content-model model))
         (should (equal mediawiki-content-format (nth 2 case))))))
+  ;; Without a contentmodel from the API, do not guess from the title.
   (with-temp-buffer
-    (mediawiki-save-metadata "TestSite" '((ns . 828))
-                             "Lokales Modul:Neu")
-    (should (equal mediawiki-content-model "Scribunto")))
-  (with-temp-buffer
-    (mediawiki-save-metadata "TestSite" '((ns . 8))
-                             "MediaWiki:Fallback.css")
-    (should (equal mediawiki-content-model "css"))
-    (should (equal mediawiki-content-format "text/css"))))
+    (mediawiki-save-metadata
+     "TestSite"
+     '((title . "User:MarkAHershberger/vector-2022.css")
+       (missing . t)))
+    (should-not mediawiki-content-model)
+    (should-not mediawiki-content-format)))
 
-(ert-deftest test-mediawiki-edit-infers-mode-for-new-page ()
-  "A new Data:*.tab page opens in JSON mode with wiki save keys."
+(ert-deftest test-mediawiki-edit-uses-api-content-model-for-new-page ()
+  "A new User CSS page opens in css-mode using the API content model."
   (let (buffer)
     (cl-letf (((symbol-function 'mediawiki-logged-in-p)
                (lambda (&rest _) t))
@@ -423,17 +426,20 @@
                (lambda (buf) buf))
               ((symbol-function 'mediawiki-get)
                (lambda (_site _title)
-                 (cons '((title . "Data:New.tab")
-                         (ns . 486)
-                         (missing . ""))
+                 (cons '((title . "User:MarkAHershberger/vector-2022.css")
+                         (ns . 2)
+                         (missing . t)
+                         (contentmodel . "css"))
                        nil))))
-      (setq buffer (mediawiki-edit "TestSite" "Data:New.tab"))
+      (setq buffer (mediawiki-edit
+                    "TestSite"
+                    "User:MarkAHershberger/vector-2022.css"))
       (unwind-protect
           (with-current-buffer buffer
-            (should (memq major-mode '(js-json-mode json-mode js-mode)))
+            (should (eq major-mode 'css-mode))
             (should mediawiki-minor-mode)
-            (should (equal mediawiki-content-model "json"))
-            (should (equal mediawiki-content-format "application/json"))
+            (should (equal mediawiki-content-model "css"))
+            (should (equal mediawiki-content-format "text/css"))
             (should (string= (buffer-string) "")))
         (kill-buffer buffer)))))
 
