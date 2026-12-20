@@ -1,5 +1,9 @@
 2026-12-20  Mark A. Hershberger  <mah@everybody.org>
 
+	* mediawiki.el: Bump version to 4.5.1.
+
+	* mediawiki-core.el (mediawiki-version): Bump version to 4.5.1; this is the User-Agent value.
+
 	* README.mediawiki: Document extension content model mapping through declared content formats.
 
 	* tests/test-mediawiki-page.el (test-mediawiki-extension-content-model-mapping): Cover extension models including sanitized-css, JsonSchema, annotation+json, translate-messagebundle, flow-board, htmltemplate, tei, xmldata, and Scribunto fallback.
