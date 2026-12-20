@@ -302,6 +302,8 @@
     (should (eq (key-binding (kbd "C-x C-s")) #'mediawiki-save))
     (should (eq (key-binding (kbd "C-x C-w")) #'mediawiki-save-as))
     (should (eq (key-binding (kbd "C-c C-c")) #'mediawiki-save-and-bury))
+    (should (eq (key-binding (kbd "C-c C-o")) #'mediawiki-open-at-point))
+    (should (eq (key-binding (kbd "M-g")) #'mediawiki-reload))
     (let ((saved nil)
           (save-command (key-binding (kbd "C-x C-s"))))
       (should (eq save-command #'mediawiki-save))

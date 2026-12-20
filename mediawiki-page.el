@@ -120,6 +120,8 @@ When the mode changes away from `mediawiki-mode', enable
     (define-key map (kbd "C-x C-s") #'mediawiki-save)
     (define-key map (kbd "C-x C-w") #'mediawiki-save-as)
     (define-key map (kbd "C-c C-c") #'mediawiki-save-and-bury)
+    (define-key map (kbd "C-c C-o") #'mediawiki-open-at-point)
+    (define-key map (kbd "M-g") #'mediawiki-reload)
     map)
   "Keymap for `mediawiki-minor-mode'.")
 
@@ -129,10 +131,11 @@ When the mode changes away from `mediawiki-mode', enable
 Use this when a wiki page needs a different major mode for its content,
 for example `lua-mode' for a `Module:' page.  The page metadata fetched
 by `mediawiki-open' is preserved across the mode switch, and this minor
-mode binds the MediaWiki save keys:
+mode binds the page-level MediaWiki keys:
 \\[mediawiki-save] saves the page, \\[mediawiki-save-as] saves it under
-another title, and \\[mediawiki-save-and-bury] saves and buries the
-buffer."
+another title, \\[mediawiki-save-and-bury] saves and buries the buffer,
+\\[mediawiki-open-at-point] opens the wiki link at point, and
+\\[mediawiki-reload] reloads the page from the server."
   :lighter " MW"
   :keymap mediawiki-minor-mode-map
   :group 'mediawiki)

@@ -1,5 +1,11 @@
 2026-12-20  Mark A. Hershberger  <mah@everybody.org>
 
+	* README.mediawiki: Document C-c C-o and M-g in mediawiki-minor-mode.
+
+	* tests/test-mediawiki-page.el (test-mediawiki-minor-mode-binds-save-keys): Cover the additional C-c C-o and M-g bindings in mediawiki-minor-mode.
+
+	* mediawiki-page.el (mediawiki-minor-mode-map): Also bind C-c C-o to mediawiki-open-at-point and M-g to mediawiki-reload, matching the page-level keys from mediawiki-mode.
+
 	* mediawiki.el: Bump version to 4.5.0.
 
 	* mediawiki-core.el (mediawiki-version): Bump version to 4.5.0; this is the User-Agent value.
