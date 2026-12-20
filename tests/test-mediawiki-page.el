@@ -327,6 +327,17 @@
     (should mediawiki-minor-mode)
     (should (eq (key-binding (kbd "C-x C-s")) #'mediawiki-save))))
 
+(ert-deftest test-mediawiki-plain-text-content-model-selects-mode ()
+  "A plain_text content model switches to text-mode and keeps save keys."
+  (with-temp-buffer
+    (mediawiki-mode)
+    (setq mediawiki-content-model "plain_text"
+          mediawiki-content-format "text/plain")
+    (mediawiki-page--apply-content-model-mode)
+    (should (eq major-mode 'text-mode))
+    (should mediawiki-minor-mode)
+    (should (eq (key-binding (kbd "C-x C-s")) #'mediawiki-save))))
+
 (ert-deftest test-mediawiki-content-format-fallback-selects-mode ()
   "Fall back to the content format when the content model is unknown."
   (with-temp-buffer
@@ -394,6 +405,7 @@
                   ("Data:New.tab" "json" "application/json")
                   ("User:New.json" "json" "application/json")
                   ("User:MarkAHershberger/vector-2022.css" "css" "text/css")
+                  ("Notes:Plain" "plain_text" "text/plain")
                   ("Module:New" "Scribunto" "text/plain")))
     (with-temp-buffer
       (let* ((title (nth 0 case))

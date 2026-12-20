@@ -1,5 +1,12 @@
 2026-12-20  Mark A. Hershberger  <mah@everybody.org>
 
+	* README.mediawiki: Document plain_text pages opening in text-mode.
+
+	* tests/test-mediawiki-page.el (test-mediawiki-plain-text-content-model-selects-mode): Cover opening a plain_text page in text-mode with mediawiki-minor-mode, and include plain_text in new-page content model cases.
+
+	* mediawiki-page.el (mediawiki-content-model-modes): Map the core plain_text content model to text-mode; include text/x-wiki and text/plain in the content-format fallback modes.
+	(mediawiki-content-model-formats): Add plain_text to the content model to MIME format mapping.
+
 	* README.mediawiki: Document that content models come from the query API's prop=info, including for pages that do not exist yet.
 
 	* tests/test-mediawiki-api-json.el (test-mw-page-get-content-model-and-format): Cover extracting contentmodel from prop=info for a missing page.

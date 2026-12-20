@@ -67,19 +67,24 @@ keeps the MediaWiki save keys available."
     ("css" . css-mode)
     ("javascript" . js-mode)
     ("json" . mediawiki-json-mode)
+    ("plain_text" . text-mode)
     ("Scribunto" . lua-mode))
   "Alist mapping MediaWiki content models to Emacs major modes.
-Keys are `contentmodel' values from a revision slot, such as \"css\"
-for MediaWiki:Common.css, \"javascript\" for MediaWiki:Common.js, or
-\"json\" for Data:*.tab pages.  A mode is used only when it is
-available; customize this to use another mode, such as `json-mode'."
+Keys are `contentmodel' values from MediaWiki's content models table,
+such as \"css\" for MediaWiki:Common.css, \"javascript\" for
+MediaWiki:Common.js, \"json\" for Data:*.tab pages, and \"plain_text\"
+for plain text pages.  \"Scribunto\" is the extension content model for
+Module: pages.  A mode is used only when it is available; customize
+this to use another mode, such as `json-mode'."
   :type '(alist :key-type string :value-type symbol)
   :group 'mediawiki)
 
 (defcustom mediawiki-content-format-modes
-  '(("text/css" . css-mode)
+  '(("text/x-wiki" . mediawiki-mode)
+    ("text/css" . css-mode)
     ("text/javascript" . js-mode)
-    ("application/json" . mediawiki-json-mode))
+    ("application/json" . mediawiki-json-mode)
+    ("text/plain" . text-mode))
   "Alist mapping MediaWiki content formats to Emacs major modes.
 These are consulted when `mediawiki-content-model-modes' has no entry
 for the page's `contentmodel'."
@@ -91,6 +96,7 @@ for the page's `contentmodel'."
     ("css" . "text/css")
     ("javascript" . "text/javascript")
     ("json" . "application/json")
+    ("plain_text" . "text/plain")
     ("Scribunto" . "text/plain"))
   "Alist mapping content models to their MIME content formats.
 Used to fill in `mediawiki-content-format' when a new page does not
