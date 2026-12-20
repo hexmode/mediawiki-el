@@ -387,6 +387,56 @@
             (should (string= (buffer-string) "body {}")))
         (kill-buffer buffer)))))
 
+(ert-deftest test-mediawiki-save-metadata-infers-new-page-type ()
+  "New pages infer content model and format from their title or namespace."
+  (dolist (case '(("MediaWiki:New.css" "css" "text/css")
+                  ("MediaWiki:New.js" "javascript" "text/javascript")
+                  ("Data:New.tab" "json" "application/json")
+                  ("User:New.json" "json" "application/json")
+                  ("User:MarkAHershberger/vector-2022.css" "css" "text/css")
+                  ("Module:New" "Scribunto" "text/plain")))
+    (with-temp-buffer
+      (let ((title (nth 0 case)))
+        (mediawiki-save-metadata "TestSite"
+                                 `((title . ,title) (missing . "")))
+        (should (equal mediawiki-content-model (nth 1 case)))
+        (should (equal mediawiki-content-format (nth 2 case))))))
+  (with-temp-buffer
+    (mediawiki-save-metadata "TestSite" '((ns . 828))
+                             "Lokales Modul:Neu")
+    (should (equal mediawiki-content-model "Scribunto")))
+  (with-temp-buffer
+    (mediawiki-save-metadata "TestSite" '((ns . 8))
+                             "MediaWiki:Fallback.css")
+    (should (equal mediawiki-content-model "css"))
+    (should (equal mediawiki-content-format "text/css"))))
+
+(ert-deftest test-mediawiki-edit-infers-mode-for-new-page ()
+  "A new Data:*.tab page opens in JSON mode with wiki save keys."
+  (let (buffer)
+    (cl-letf (((symbol-function 'mediawiki-logged-in-p)
+               (lambda (&rest _) t))
+              ((symbol-function 'mediawiki-site-version)
+               (lambda (&rest _) nil))
+              ((symbol-function 'mediawiki-add-page-history) #'ignore)
+              ((symbol-function 'mediawiki-pop-to-buffer)
+               (lambda (buf) buf))
+              ((symbol-function 'mediawiki-get)
+               (lambda (_site _title)
+                 (cons '((title . "Data:New.tab")
+                         (ns . 486)
+                         (missing . ""))
+                       nil))))
+      (setq buffer (mediawiki-edit "TestSite" "Data:New.tab"))
+      (unwind-protect
+          (with-current-buffer buffer
+            (should (memq major-mode '(js-json-mode json-mode js-mode)))
+            (should mediawiki-minor-mode)
+            (should (equal mediawiki-content-model "json"))
+            (should (equal mediawiki-content-format "application/json"))
+            (should (string= (buffer-string) "")))
+        (kill-buffer buffer)))))
+
 (provide 'test-mediawiki-page)
 
 ;;; test-mediawiki-page.el ends here

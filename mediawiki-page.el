@@ -86,6 +86,47 @@ for the page's `contentmodel'."
   :type '(alist :key-type string :value-type symbol)
   :group 'mediawiki)
 
+(defcustom mediawiki-title-content-models
+  '(("\\.css\\'" . "css")
+    ("\\.js\\'" . "javascript")
+    ("\\.json\\'" . "json")
+    ("\\.tab\\'" . "json")
+    ("\\`Module:" . "Scribunto"))
+  "Alist mapping page title regexps to MediaWiki content models.
+Used for pages that do not exist yet or whose revision does not report
+a `contentmodel'.  The first matching regexp wins, and the resulting
+content model is mapped to a major mode through
+`mediawiki-content-model-modes'."
+  :type '(alist :key-type regexp :value-type string)
+  :group 'mediawiki)
+
+(defcustom mediawiki-content-model-formats
+  '(("wikitext" . "text/x-wiki")
+    ("css" . "text/css")
+    ("javascript" . "text/javascript")
+    ("json" . "application/json")
+    ("Scribunto" . "text/plain"))
+  "Alist mapping content models to their MIME content formats.
+Used to fill in `mediawiki-content-format' when a new page does not
+yet have a revision carrying that metadata."
+  :type '(alist :key-type string :value-type string)
+  :group 'mediawiki)
+
+(defun mediawiki-page--infer-content-model (page title)
+  "Infer the content model for PAGE with TITLE when the API omitted it."
+  (let ((ns (alist-get 'ns page)))
+    (or (and (equal ns 828) "Scribunto")
+        (when title
+          (catch 'found
+            (dolist (entry mediawiki-title-content-models)
+              (when (string-match-p (car entry) title)
+                (throw 'found (cdr entry))))
+            nil)))))
+
+(defun mediawiki-page--content-format-for-model (model)
+  "Return the MIME content format configured for content MODEL."
+  (cdr (assoc model mediawiki-content-model-formats)))
+
 (defun mediawiki-json-mode ()
   "Enable JSON editing mode, preferring `json-mode' when available.
 Falls back to the built-in `js-json-mode', or `js-mode' if needed."
@@ -173,7 +214,7 @@ and CONTENT is the page content string."
       (let* ((page-data (mediawiki-get sitename pagetitle))
              (page (car page-data))
              (content (cdr page-data)))
-        (mediawiki-save-metadata sitename page)
+        (mediawiki-save-metadata sitename page pagetitle)
         (insert (or content ""))
         (mediawiki-page--apply-content-model-mode))
 
@@ -215,21 +256,25 @@ brings its own site along, so the page opens on the wiki it came from."
 
 ;;; Page Metadata Handling
 
-(defun mediawiki-save-metadata (sitename page)
-  "Set per-buffer variables for all the SITENAME data for PAGE."
-  (setq mediawiki-site sitename)
-  (setq mediawiki-page-title
-    (mediawiki-page-get-metadata page 'title))
-  (setq mediawiki-edittoken
-    (mediawiki-page-get-metadata page 'edittoken))
-  (setq mediawiki-basetimestamp
-    (mediawiki-page-get-revision page 0 'timestamp))
-  (setq mediawiki-starttimestamp
-    (mediawiki-page-get-metadata page 'starttimestamp))
-  (setq mediawiki-content-model
-    (mediawiki-page-get-content-model page))
-  (setq mediawiki-content-format
-    (mediawiki-page-get-content-format page)))
+(defun mediawiki-save-metadata (sitename page &optional title)
+  "Set per-buffer variables for all the SITENAME data for PAGE.
+TITLE is used to infer content type for a new page when PAGE does not
+report a content model."
+  (let* ((page-title (or (mediawiki-page-get-title page) title))
+         (model (or (mediawiki-page-get-content-model page)
+                    (mediawiki-page--infer-content-model page page-title))))
+    (setq mediawiki-site sitename)
+    (setq mediawiki-page-title page-title)
+    (setq mediawiki-edittoken
+      (mediawiki-page-get-metadata page 'edittoken))
+    (setq mediawiki-basetimestamp
+      (mediawiki-page-get-revision page 0 'timestamp))
+    (setq mediawiki-starttimestamp
+      (mediawiki-page-get-metadata page 'starttimestamp))
+    (setq mediawiki-content-model model)
+    (setq mediawiki-content-format
+      (or (mediawiki-page-get-content-format page)
+          (mediawiki-page--content-format-for-model model)))))
 
 ;;; Page Saving Functions
 

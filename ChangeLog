@@ -1,5 +1,17 @@
 2026-12-20  Mark A. Hershberger  <mah@everybody.org>
 
+	* README.mediawiki: Document title-based content-model inference for new pages.
+
+	* tests/test-mediawiki-page.el (test-mediawiki-save-metadata-infers-new-page-type): Cover inferring content models and formats for new pages by title and namespace.
+	(test-mediawiki-edit-infers-mode-for-new-page): Cover opening a new Data:*.tab page in JSON mode with mediawiki-minor-mode.
+
+	* mediawiki-page.el (mediawiki-title-content-models): New user option mapping title patterns to content models for new pages.
+	(mediawiki-content-model-formats): New user option mapping content models to MIME content formats for new pages.
+	(mediawiki-page--infer-content-model): Infer the content model from the page namespace and title patterns when the API has no revision metadata.
+	(mediawiki-page--content-format-for-model): Fill in the content format for an inferred content model.
+	(mediawiki-save-metadata): Store the inferred content model and format for new pages, using the requested title as a fallback.
+	(mediawiki-edit): Pass the requested title to mediawiki-save-metadata so new pages can infer their content type.
+
 	* README.mediawiki: Document C-c C-o and M-g in mediawiki-minor-mode.
 
 	* tests/test-mediawiki-page.el (test-mediawiki-minor-mode-binds-save-keys): Cover the additional C-c C-o and M-g bindings in mediawiki-minor-mode.
