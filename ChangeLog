@@ -1,5 +1,12 @@
 2026-12-20  Mark A. Hershberger  <mah@everybody.org>
 
+	* README.mediawiki: Document mediawiki-minor-mode for saving from another major mode.
+
+	* tests/test-mediawiki-page.el (test-mediawiki-minor-mode-binds-save-keys): Cover enabling the minor mode in another major mode and saving through its keybindings.
+
+	* mediawiki-page.el (mediawiki-minor-mode-map): New keymap binding MediaWiki save keys for use in other major modes.
+	(mediawiki-minor-mode): New minor mode that binds C-x C-s, C-x C-w, and C-c C-c to the wiki save commands, so a Module: page can be saved directly from lua-mode (issue #70).
+
 	* mediawiki.el: Bump version to 4.4.1.
 
 	* mediawiki-core.el (mediawiki-version): Bump version to 4.4.1; this is the User-Agent value.

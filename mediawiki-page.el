@@ -190,6 +190,30 @@ Prompt for a SUMMARY if one isn't given."
   (mediawiki-save summary)
   (bury-buffer))
 
+;;; Minor Mode for Saving from Other Major Modes
+
+(defvar mediawiki-minor-mode-map
+  (let ((map (make-sparse-keymap)))
+    (define-key map (kbd "C-x C-s") #'mediawiki-save)
+    (define-key map (kbd "C-x C-w") #'mediawiki-save-as)
+    (define-key map (kbd "C-c C-c") #'mediawiki-save-and-bury)
+    map)
+  "Keymap for `mediawiki-minor-mode'.")
+
+;;;###autoload
+(define-minor-mode mediawiki-minor-mode
+  "Minor mode for saving a MediaWiki page from another major mode.
+Use this when a wiki page needs a different major mode for its content,
+for example `lua-mode' for a `Module:' page.  The page metadata fetched
+by `mediawiki-open' is preserved across the mode switch, and this minor
+mode binds the MediaWiki save keys:
+\\[mediawiki-save] saves the page, \\[mediawiki-save-as] saves it under
+another title, and \\[mediawiki-save-and-bury] saves and buries the
+buffer."
+  :lighter " MW"
+  :keymap mediawiki-minor-mode-map
+  :group 'mediawiki)
+
 (defun mediawiki-save-page (sitename title summary content &optional trynum)
   "On SITENAME, save the current page using TITLE, SUMMARY, and CONTENT."
   ;; FIXME error checking, conflicts!

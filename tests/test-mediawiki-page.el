@@ -283,6 +283,32 @@
                        '("Wikipedia" "Module:Example"
                          "update module" "return {}")))))))
 
+(ert-deftest test-mediawiki-minor-mode-binds-save-keys ()
+  "The minor mode provides wiki save keys in another major mode (issue #70)."
+  (should (commandp 'mediawiki-minor-mode))
+  (with-temp-buffer
+    (mediawiki-mode)
+    (setq mediawiki-site "Wikipedia"
+          mediawiki-page-title "Module:Example")
+    (insert "return {}")
+    (fundamental-mode)
+    (mediawiki-minor-mode 1)
+    (should mediawiki-minor-mode)
+    (should (eq (key-binding (kbd "C-x C-s")) #'mediawiki-save))
+    (should (eq (key-binding (kbd "C-x C-w")) #'mediawiki-save-as))
+    (should (eq (key-binding (kbd "C-c C-c")) #'mediawiki-save-and-bury))
+    (let ((saved nil)
+          (save-command (key-binding (kbd "C-x C-s"))))
+      (should (eq save-command #'mediawiki-save))
+      (cl-letf (((symbol-function 'mediawiki-save-page)
+                 (lambda (site title summary content &optional _trynum)
+                   (setq saved (list site title summary content)))))
+        (funcall save-command "summary")
+        (should (equal saved
+                       '("Wikipedia" "Module:Example" "summary" "return {}")))))
+    (mediawiki-minor-mode -1)
+    (should-not (eq (key-binding (kbd "C-x C-s")) #'mediawiki-save))))
+
 (provide 'test-mediawiki-page)
 
 ;;; test-mediawiki-page.el ends here
