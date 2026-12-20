@@ -1,5 +1,9 @@
 2026-12-20  Mark A. Hershberger  <mah@everybody.org>
 
+	* mediawiki.el: Bump version to 4.5.0.
+
+	* mediawiki-core.el (mediawiki-version): Bump version to 4.5.0; this is the User-Agent value.
+
 	* README.mediawiki: Document automatic mode selection for CSS, JavaScript, JSON, and Scribunto pages.
 
 	* tests/test-mediawiki-page.el (test-mediawiki-content-model-selects-mode): Cover CSS, format fallback, JSON, disabled, and edit integration for content-model mode selection.
