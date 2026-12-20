@@ -326,6 +326,15 @@ returned Wikipedia:Teahouse page."
         (should (string= "Welcome"
                          (mediawiki-page-get-revision page 0 'content)))))))
 
+(ert-deftest test-mw-page-get-content-model-and-format ()
+  "Extract `contentmodel' and `contentformat' from the main revision slot."
+  (let ((page '((title . "MediaWiki:Common.css")
+                (revisions . (((slots . ((main . ((contentmodel . "css")
+                                                  (contentformat . "text/css")
+                                                  (* . "body {}")))))))))))
+    (should (equal "css" (mediawiki-page-get-content-model page)))
+    (should (equal "text/css" (mediawiki-page-get-content-format page)))))
+
 (provide 'test-mediawiki-api-xml)
 
 ;;; test-mediawiki-api-xml.el ends here

@@ -221,6 +221,20 @@ If BIT is nil, return the whole revision alist."
        (alist-get bit rev))
       (t rev))))
 
+(defun mediawiki-page--main-slot (page)
+  "Return the main slot alist for PAGE's latest revision."
+  (let* ((revision (car (alist-get 'revisions page)))
+         (slots (alist-get 'slots revision)))
+    (alist-get 'main slots)))
+
+(defun mediawiki-page-get-content-model (page)
+  "Return the content model of PAGE's latest revision, or nil."
+  (alist-get 'contentmodel (mediawiki-page--main-slot page)))
+
+(defun mediawiki-page-get-content-format (page)
+  "Return the content format of PAGE's latest revision, or nil."
+  (alist-get 'contentformat (mediawiki-page--main-slot page)))
+
 ;;; Page List Utilities
 
 (defun mediawiki-pagelist--normalized-title (title normalizations)

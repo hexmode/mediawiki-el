@@ -26,6 +26,7 @@
 
 (require 'ert)
 (require 'mediawiki-page)
+(require 'css-mode)
 
 ;;; Test Page History Management
 
@@ -81,7 +82,9 @@
                      (edittoken . "test-token")
                      (starttimestamp . "2025-01-01T00:00:00Z")
                      (revisions . (((timestamp . "2025-01-01T00:00:00Z")
-                                    (slots . ((main . ((content . "content")))))))))))
+                                    (slots . ((main . ((contentmodel . "wikitext")
+                                                       (contentformat . "text/x-wiki")
+                                                       (content . "content")))))))))))
 
     ;; Test metadata saving in a buffer
     (with-temp-buffer
@@ -92,7 +95,9 @@
       (should (string= "Test Page" mediawiki-page-title))
       (should (string= "test-token" mediawiki-edittoken))
       (should (string= "2025-01-01T00:00:00Z" mediawiki-basetimestamp))
-      (should (string= "2025-01-01T00:00:00Z" mediawiki-starttimestamp)))))
+      (should (string= "2025-01-01T00:00:00Z" mediawiki-starttimestamp))
+      (should (equal "wikitext" mediawiki-content-model))
+      (should (equal "text/x-wiki" mediawiki-content-format)))))
 
 ;;; Test Page Saving Functions (Mocked)
 
@@ -308,6 +313,77 @@
                        '("Wikipedia" "Module:Example" "summary" "return {}")))))
     (mediawiki-minor-mode -1)
     (should-not (eq (key-binding (kbd "C-x C-s")) #'mediawiki-save))))
+
+(ert-deftest test-mediawiki-content-model-selects-mode ()
+  "A CSS content model switches to css-mode and keeps wiki save keys."
+  (with-temp-buffer
+    (mediawiki-mode)
+    (setq mediawiki-content-model "css"
+          mediawiki-content-format "text/css")
+    (mediawiki-page--apply-content-model-mode)
+    (should (eq major-mode 'css-mode))
+    (should mediawiki-minor-mode)
+    (should (eq (key-binding (kbd "C-x C-s")) #'mediawiki-save))))
+
+(ert-deftest test-mediawiki-content-format-fallback-selects-mode ()
+  "Fall back to the content format when the content model is unknown."
+  (with-temp-buffer
+    (mediawiki-mode)
+    (setq mediawiki-content-model "unknown"
+          mediawiki-content-format "text/css")
+    (mediawiki-page--apply-content-model-mode)
+    (should (eq major-mode 'css-mode))
+    (should mediawiki-minor-mode)))
+
+(ert-deftest test-mediawiki-content-mode-can-be-disabled ()
+  "Setting `mediawiki-switch-mode-by-content-model' to nil keeps wiki mode."
+  (let ((mediawiki-switch-mode-by-content-model nil))
+    (with-temp-buffer
+      (mediawiki-mode)
+      (setq mediawiki-content-model "css")
+      (mediawiki-page--apply-content-model-mode)
+      (should (eq major-mode 'mediawiki-mode))
+      (should-not mediawiki-minor-mode))))
+
+(ert-deftest test-mediawiki-json-content-model-mapping ()
+  "JSON pages select a JSON mode, with `json-mode' preferred if present."
+  (with-temp-buffer
+    (mediawiki-mode)
+    (setq mediawiki-content-model "json")
+    (should (eq (mediawiki-page-mode-for-content-type)
+                'mediawiki-json-mode))
+    (mediawiki-page--apply-content-model-mode)
+    (should (memq major-mode '(js-json-mode json-mode js-mode)))
+    (should mediawiki-minor-mode)))
+
+(ert-deftest test-mediawiki-edit-uses-content-model-mode ()
+  "Opening a CSS page applies css-mode and minor save mode together."
+  (let (buffer)
+    (cl-letf (((symbol-function 'mediawiki-logged-in-p)
+               (lambda (&rest _) t))
+              ((symbol-function 'mediawiki-site-version)
+               (lambda (&rest _) nil))
+              ((symbol-function 'mediawiki-add-page-history) #'ignore)
+              ((symbol-function 'mediawiki-pop-to-buffer)
+               (lambda (buf) buf))
+              ((symbol-function 'mediawiki-get)
+               (lambda (_site _title)
+                 (cons '((title . "MediaWiki:Common.css")
+                         (revisions
+                          . (((timestamp . "2026-01-01T00:00:00Z")
+                              (slots . ((main . ((contentmodel . "css")
+                                                 (contentformat . "text/css")
+                                                 (* . "body {}")))))))))
+                       "body {}"))))
+      (setq buffer (mediawiki-edit "TestSite" "MediaWiki:Common.css"))
+      (unwind-protect
+          (with-current-buffer buffer
+            (should (eq major-mode 'css-mode))
+            (should mediawiki-minor-mode)
+            (should (equal mediawiki-content-model "css"))
+            (should (equal mediawiki-content-format "text/css"))
+            (should (string= (buffer-string) "body {}")))
+        (kill-buffer buffer)))))
 
 (provide 'test-mediawiki-page)
 

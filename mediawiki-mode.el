@@ -865,13 +865,19 @@ line.  It does not promote the whole tree!"
   "The starttimestamp for this page.")
 (defvar-local mediawiki-basetimestamp nil
   "The base timestamp for this page.")
+(defvar-local mediawiki-content-model nil
+  "The MediaWiki content model of this page's latest revision.")
+(defvar-local mediawiki-content-format nil
+  "The MediaWiki content format of this page's latest revision.")
 
 ;; Keep the wiki page identity when switching major modes, for example to
 ;; lua-mode while editing a Module: page.  See issue #70.
 (dolist (variable '(mediawiki-page-title
                     mediawiki-edittoken
                     mediawiki-starttimestamp
-                    mediawiki-basetimestamp))
+                    mediawiki-basetimestamp
+                    mediawiki-content-model
+                    mediawiki-content-format))
   (put variable 'permanent-local t))
 
 ;;;###autoload

@@ -15,6 +15,7 @@ The package has been reorganized into a modular structure for better maintainabi
 * Password/clientlogin authentication with auth-source support, and OAuth 2.0.
 * Page lookup follows the query API's title normalizations (for example, opening <code>WP:Teahouse</code> finds <code>Wikipedia:Teahouse</code>); customize <code>mediawiki-follow-title-normalizations</code> to turn this off.
 * Page identity survives switching major modes, so a <code>Module:</code> page can be edited in <code>lua-mode</code> and still saved with <code>M-x mediawiki-save</code> or after switching back to <code>mediawiki-mode</code>.  In the other mode, <code>M-x mediawiki-minor-mode</code> binds <code>C-x C-s</code>, <code>C-x C-w</code>, and <code>C-c C-c</code> to the wiki save commands.
+* Pages with non-wikitext content models open in an appropriate Emacs major mode: <code>css-mode</code> for <code>MediaWiki:Common.css</code>, <code>js-mode</code> for <code>MediaWiki:Common.js</code>, JSON mode for <code>Data:*.tab</code> tabular data and other JSON pages, and <code>lua-mode</code> for Scribunto modules when available.  <code>mediawiki-minor-mode</code> keeps the save keys working; customize <code>mediawiki-content-model-modes</code>, <code>mediawiki-content-format-modes</code>, or <code>mediawiki-switch-mode-by-content-model</code> to change this.
 
 === Installation ===
 

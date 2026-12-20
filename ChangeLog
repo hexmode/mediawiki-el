@@ -1,5 +1,23 @@
 2026-12-20  Mark A. Hershberger  <mah@everybody.org>
 
+	* README.mediawiki: Document automatic mode selection for CSS, JavaScript, JSON, and Scribunto pages.
+
+	* tests/test-mediawiki-page.el (test-mediawiki-content-model-selects-mode): Cover CSS, format fallback, JSON, disabled, and edit integration for content-model mode selection.
+
+	* tests/test-mediawiki-api-json.el (test-mw-page-get-content-model-and-format): Cover extracting content model and format from a revision slot.
+
+	* mediawiki-page.el (mediawiki-switch-mode-by-content-model): New user option controlling automatic major-mode selection by content type.
+	(mediawiki-content-model-modes): New options mapping content models and formats to Emacs major modes, including CSS, JavaScript, JSON, and Scribunto.
+	(mediawiki-json-mode): New helper preferring `json-mode' when installed and falling back to `js-json-mode'.
+	(mediawiki-page--apply-content-model-mode): Apply the mapped major mode and enable `mediawiki-minor-mode' so the save keys keep working.
+	(mediawiki-edit): Select the page's content-model major mode after loading its content.
+	(mediawiki-open): Recognize buffers using `mediawiki-minor-mode' as wiki buffers when prompting interactively.
+	(mediawiki-save-metadata): Store the page's content model and format in buffer-local variables.
+
+	* mediawiki-mode.el (mediawiki-content-model): Add permanent-local variables for the page's content model and content format.
+
+	* mediawiki-api.el (mediawiki-page--main-slot): New helpers to extract the main revision slot's `contentmodel' and `contentformat' from a page.
+
 	* README.mediawiki: Document mediawiki-minor-mode for saving from another major mode.
 
 	* tests/test-mediawiki-page.el (test-mediawiki-minor-mode-binds-save-keys): Cover enabling the minor mode in another major mode and saving through its keybindings.

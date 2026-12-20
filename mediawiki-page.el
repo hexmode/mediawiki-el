@@ -50,6 +50,93 @@
 (defvar-local mediawiki-page-title nil
   "The title of the page corresponding to the current buffer.")
 
+;;; Content Model Major Modes
+
+(defcustom mediawiki-switch-mode-by-content-model t
+  "Whether to select a suitable major mode from the page's content type.
+When non-nil, `mediawiki-edit' checks the revision's `contentmodel' and
+`contentformat' against `mediawiki-content-model-modes' and
+`mediawiki-content-format-modes'.  This opens CSS, JavaScript, JSON,
+and Scribunto pages in their editing modes while `mediawiki-minor-mode'
+keeps the MediaWiki save keys available."
+  :type 'boolean
+  :group 'mediawiki)
+
+(defcustom mediawiki-content-model-modes
+  '(("wikitext" . mediawiki-mode)
+    ("css" . css-mode)
+    ("javascript" . js-mode)
+    ("json" . mediawiki-json-mode)
+    ("Scribunto" . lua-mode))
+  "Alist mapping MediaWiki content models to Emacs major modes.
+Keys are `contentmodel' values from a revision slot, such as \"css\"
+for MediaWiki:Common.css, \"javascript\" for MediaWiki:Common.js, or
+\"json\" for Data:*.tab pages.  A mode is used only when it is
+available; customize this to use another mode, such as `json-mode'."
+  :type '(alist :key-type string :value-type symbol)
+  :group 'mediawiki)
+
+(defcustom mediawiki-content-format-modes
+  '(("text/css" . css-mode)
+    ("text/javascript" . js-mode)
+    ("application/json" . mediawiki-json-mode))
+  "Alist mapping MediaWiki content formats to Emacs major modes.
+These are consulted when `mediawiki-content-model-modes' has no entry
+for the page's `contentmodel'."
+  :type '(alist :key-type string :value-type symbol)
+  :group 'mediawiki)
+
+(defun mediawiki-json-mode ()
+  "Enable JSON editing mode, preferring `json-mode' when available.
+Falls back to the built-in `js-json-mode', or `js-mode' if needed."
+  (interactive)
+  (cond
+   ((fboundp 'json-mode) (json-mode))
+   ((fboundp 'js-json-mode) (js-json-mode))
+   (t (js-mode))))
+
+(defun mediawiki-page-mode-for-content-type ()
+  "Return the configured major mode for the current page's content type."
+  (or (cdr (assoc mediawiki-content-model mediawiki-content-model-modes))
+      (cdr (assoc mediawiki-content-format mediawiki-content-format-modes))))
+
+(defun mediawiki-page--apply-content-model-mode ()
+  "Select the configured major mode for the current page's content type.
+When the mode changes away from `mediawiki-mode', enable
+`mediawiki-minor-mode' so the MediaWiki save keys keep working."
+  (when mediawiki-switch-mode-by-content-model
+    (let ((mode (mediawiki-page-mode-for-content-type)))
+      (when (and mode
+                 (not (eq mode major-mode))
+                 (fboundp mode))
+        (funcall mode)
+        (unless (derived-mode-p 'mediawiki-mode)
+          (mediawiki-minor-mode 1))))))
+
+;;; Minor Mode for Saving from Other Major Modes
+
+(defvar mediawiki-minor-mode-map
+  (let ((map (make-sparse-keymap)))
+    (define-key map (kbd "C-x C-s") #'mediawiki-save)
+    (define-key map (kbd "C-x C-w") #'mediawiki-save-as)
+    (define-key map (kbd "C-c C-c") #'mediawiki-save-and-bury)
+    map)
+  "Keymap for `mediawiki-minor-mode'.")
+
+;;;###autoload
+(define-minor-mode mediawiki-minor-mode
+  "Minor mode for saving a MediaWiki page from another major mode.
+Use this when a wiki page needs a different major mode for its content,
+for example `lua-mode' for a `Module:' page.  The page metadata fetched
+by `mediawiki-open' is preserved across the mode switch, and this minor
+mode binds the MediaWiki save keys:
+\\[mediawiki-save] saves the page, \\[mediawiki-save-as] saves it under
+another title, and \\[mediawiki-save-and-bury] saves and buries the
+buffer."
+  :lighter " MW"
+  :keymap mediawiki-minor-mode-map
+  :group 'mediawiki)
+
 ;;; Page Loading Functions
 
 (defun mediawiki-get (sitename title)
@@ -84,7 +171,8 @@ and CONTENT is the page content string."
              (page (car page-data))
              (content (cdr page-data)))
         (mediawiki-save-metadata sitename page)
-        (insert (or content "")))
+        (insert (or content ""))
+        (mediawiki-page--apply-content-model-mode))
 
       (set-buffer-modified-p nil)
       (setq buffer-undo-list t)
@@ -100,7 +188,9 @@ and CONTENT is the page content string."
 SITENAME defaults to `mediawiki-site'.  Interactively, a remembered page
 brings its own site along, so the page opens on the wiki it came from."
   (interactive
-   (let* ((in-wiki (and mediawiki-site (derived-mode-p 'mediawiki-mode)))
+   (let* ((in-wiki (and mediawiki-site
+                        (or (derived-mode-p 'mediawiki-mode)
+                            (bound-and-true-p mediawiki-minor-mode))))
           (pick (mediawiki-recent-read
                  'pages
                  (and in-wiki mediawiki-site)
@@ -132,7 +222,11 @@ brings its own site along, so the page opens on the wiki it came from."
   (setq mediawiki-basetimestamp
     (mediawiki-page-get-revision page 0 'timestamp))
   (setq mediawiki-starttimestamp
-    (mediawiki-page-get-metadata page 'starttimestamp)))
+    (mediawiki-page-get-metadata page 'starttimestamp))
+  (setq mediawiki-content-model
+    (mediawiki-page-get-content-model page))
+  (setq mediawiki-content-format
+    (mediawiki-page-get-content-format page)))
 
 ;;; Page Saving Functions
 
@@ -189,30 +283,6 @@ Prompt for a SUMMARY if one isn't given."
   (interactive "sSummary: ")
   (mediawiki-save summary)
   (bury-buffer))
-
-;;; Minor Mode for Saving from Other Major Modes
-
-(defvar mediawiki-minor-mode-map
-  (let ((map (make-sparse-keymap)))
-    (define-key map (kbd "C-x C-s") #'mediawiki-save)
-    (define-key map (kbd "C-x C-w") #'mediawiki-save-as)
-    (define-key map (kbd "C-c C-c") #'mediawiki-save-and-bury)
-    map)
-  "Keymap for `mediawiki-minor-mode'.")
-
-;;;###autoload
-(define-minor-mode mediawiki-minor-mode
-  "Minor mode for saving a MediaWiki page from another major mode.
-Use this when a wiki page needs a different major mode for its content,
-for example `lua-mode' for a `Module:' page.  The page metadata fetched
-by `mediawiki-open' is preserved across the mode switch, and this minor
-mode binds the MediaWiki save keys:
-\\[mediawiki-save] saves the page, \\[mediawiki-save-as] saves it under
-another title, and \\[mediawiki-save-and-bury] saves and buries the
-buffer."
-  :lighter " MW"
-  :keymap mediawiki-minor-mode-map
-  :group 'mediawiki)
 
 (defun mediawiki-save-page (sitename title summary content &optional trynum)
   "On SITENAME, save the current page using TITLE, SUMMARY, and CONTENT."
