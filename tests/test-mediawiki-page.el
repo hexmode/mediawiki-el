@@ -406,7 +406,10 @@
                   ("User:New.json" "json" "application/json")
                   ("User:MarkAHershberger/vector-2022.css" "css" "text/css")
                   ("Notes:Plain" "plain_text" "text/plain")
-                  ("Module:New" "Scribunto" "text/plain")))
+                  ("Module:New" "Scribunto" "text/plain")
+                  ("TemplateStyles:Example" "sanitized-css" "text/css")
+                  ("EventLogging:Schema" "JsonSchema" "application/json")
+                  ("TEI:Document" "tei" "application/tei+xml")))
     (with-temp-buffer
       (let* ((title (nth 0 case))
              (model (nth 1 case)))
@@ -454,6 +457,32 @@
             (should (equal mediawiki-content-format "text/css"))
             (should (string= (buffer-string) "")))
         (kill-buffer buffer)))))
+
+(ert-deftest test-mediawiki-extension-content-model-mapping ()
+  "Extension content models map to modes via their declared formats."
+  (dolist (case '(("sanitized-css" . css-mode)
+                  ("JsonSchema" . mediawiki-json-mode)
+                  ("annotation+json" . mediawiki-json-mode)
+                  ("translate-messagebundle" . mediawiki-json-mode)
+                  ("flow-board" . mediawiki-json-mode)
+                  ("htmltemplate" . html-mode)
+                  ("tei" . xml-mode)
+                  ("xmldata" . xml-mode)))
+    (with-temp-buffer
+      (mediawiki-mode)
+      (setq mediawiki-content-model (car case)
+            mediawiki-content-format
+            (mediawiki-page--content-format-for-model (car case)))
+      (should (eq (mediawiki-page-mode-for-content-type) (cdr case)))))
+  ;; If a special mode is not installed, fall back to the format's mode.
+  (with-temp-buffer
+    (mediawiki-mode)
+    (setq mediawiki-content-model "Scribunto"
+          mediawiki-content-format
+          (mediawiki-page--content-format-for-model "Scribunto"))
+    (mediawiki-page--apply-content-model-mode)
+    (should (eq major-mode (if (fboundp 'lua-mode) 'lua-mode 'text-mode)))
+    (should mediawiki-minor-mode)))
 
 (provide 'test-mediawiki-page)
 

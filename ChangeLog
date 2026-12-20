@@ -1,5 +1,14 @@
 2026-12-20  Mark A. Hershberger  <mah@everybody.org>
 
+	* README.mediawiki: Document extension content model mapping through declared content formats.
+
+	* tests/test-mediawiki-page.el (test-mediawiki-extension-content-model-mapping): Cover extension models including sanitized-css, JsonSchema, annotation+json, translate-messagebundle, flow-board, htmltemplate, tei, xmldata, and Scribunto fallback.
+
+	* mediawiki-page.el (mediawiki-content-model-modes): Add markdown-mode for the markdown extension model and document the core and extension models.
+	(mediawiki-content-format-modes): Map HTML, XML, TEI XML, YAML, and PHP content formats to html-mode, xml-mode, yaml-mode, and php-mode.
+	(mediawiki-content-model-formats): Add content formats for extension content models found in Wikimedia extensions' ContentHandlers, covering JSON, CSS, HTML, XML, wikitext, plain text, and PHP models.
+	(mediawiki-page-mode-for-content-type): Prefer a direct content-model mode, then a content-format mode, skipping unavailable modes in favor of a usable fallback.
+
 	* README.mediawiki: Document plain_text pages opening in text-mode.
 
 	* tests/test-mediawiki-page.el (test-mediawiki-plain-text-content-model-selects-mode): Cover opening a plain_text page in text-mode with mediawiki-minor-mode, and include plain_text in new-page content model cases.

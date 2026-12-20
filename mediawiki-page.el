@@ -68,14 +68,17 @@ keeps the MediaWiki save keys available."
     ("javascript" . js-mode)
     ("json" . mediawiki-json-mode)
     ("plain_text" . text-mode)
-    ("Scribunto" . lua-mode))
+    ("Scribunto" . lua-mode)
+    ("markdown" . markdown-mode))
   "Alist mapping MediaWiki content models to Emacs major modes.
-Keys are `contentmodel' values from MediaWiki's content models table,
-such as \"css\" for MediaWiki:Common.css, \"javascript\" for
-MediaWiki:Common.js, \"json\" for Data:*.tab pages, and \"plain_text\"
-for plain text pages.  \"Scribunto\" is the extension content model for
-Module: pages.  A mode is used only when it is available; customize
-this to use another mode, such as `json-mode'."
+Keys are `contentmodel' values from MediaWiki's content models table
+and registered extensions, such as \"css\" for MediaWiki:Common.css,
+\"javascript\" for MediaWiki:Common.js, \"json\" for Data:*.tab pages,
+\"plain_text\" for plain text pages, and \"Scribunto\" for Module:
+pages.  Most extension models are mapped through their MIME content
+format in `mediawiki-content-format-modes'.  A mode is used only when
+it is available; customize this to use another mode, such as
+`json-mode'."
   :type '(alist :key-type string :value-type symbol)
   :group 'mediawiki)
 
@@ -84,7 +87,12 @@ this to use another mode, such as `json-mode'."
     ("text/css" . css-mode)
     ("text/javascript" . js-mode)
     ("application/json" . mediawiki-json-mode)
-    ("text/plain" . text-mode))
+    ("text/plain" . text-mode)
+    ("text/html" . html-mode)
+    ("application/xml" . xml-mode)
+    ("application/tei+xml" . xml-mode)
+    ("application/yaml" . yaml-mode)
+    ("php" . php-mode))
   "Alist mapping MediaWiki content formats to Emacs major modes.
 These are consulted when `mediawiki-content-model-modes' has no entry
 for the page's `contentmodel'."
@@ -92,15 +100,68 @@ for the page's `contentmodel'."
   :group 'mediawiki)
 
 (defcustom mediawiki-content-model-formats
-  '(("wikitext" . "text/x-wiki")
+  '(;; Core content models.
+    ("wikitext" . "text/x-wiki")
     ("css" . "text/css")
     ("javascript" . "text/javascript")
     ("json" . "application/json")
     ("plain_text" . "text/plain")
-    ("Scribunto" . "text/plain"))
+    ;; Extension content models from extension.json ContentHandlers.
+    ;; Models whose content format maps to the right mode are covered by
+    ;; `mediawiki-content-format-modes'; special modes are listed above.
+    ("Scribunto" . "text/plain")
+    ("aitask" . "text/x-wiki")
+    ("annotation+json" . "application/json")
+    ("blog_post" . "text/x-wiki")
+    ("BPMN" . "application/xml")
+    ("book" . "text/plain")
+    ("category_storage" . "application/json")
+    ("cetei" . "text/plain")
+    ("CPD" . "application/xml")
+    ("datamap" . "application/json")
+    ("flexdiagrams-bpmn" . "application/xml")
+    ("flexdiagrams-gantt" . "application/json")
+    ("flow-board" . "application/json")
+    ("FormData" . "application/json")
+    ("FormDefinition" . "application/json")
+    ("GadgetDefinition" . "application/json")
+    ("GeoJSON" . "application/json")
+    ("GeoJson" . "application/json")
+    ("html" . "text/html")
+    ("htmltemplate" . "text/html")
+    ("JsonSchema" . "application/json")
+    ("mail_template" . "text/html")
+    ("markdown" . "text/plain")
+    ("MassMessageListContent" . "application/json")
+    ("mirror" . "text/x-wiki")
+    ("mustache" . "text/html")
+    ("NeoWikiSchema" . "application/json")
+    ("NeoWikiSubject" . "application/json")
+    ("NewsletterContent" . "application/json")
+    ("Notebook" . "text/plain")
+    ("pdfcreator_template" . "text/html")
+    ("php" . "php")
+    ("proofread-index" . "text/x-wiki")
+    ("proofread-page" . "text/x-wiki")
+    ("sanitized-css" . "text/css")
+    ("SecurePoll" . "application/json")
+    ("smw/schema" . "application/json")
+    ("Sofa" . "application/json")
+    ("story" . "application/json")
+    ("StructuredNavigation" . "application/json")
+    ("tei" . "application/tei+xml")
+    ("translate-messagebundle" . "application/json")
+    ("twig" . "text/html")
+    ("user-profile" . "application/json")
+    ("visualdata-jsondata" . "application/json")
+    ("workflow-triggers" . "application/json")
+    ("worklist" . "application/json")
+    ("xmldata" . "application/xml")
+    ("zobject" . "text/plain"))
   "Alist mapping content models to their MIME content formats.
 Used to fill in `mediawiki-content-format' when a new page does not
-yet have a revision carrying that metadata."
+yet have a revision carrying that metadata.  Extension entries come
+from the ContentHandlers declared in Wikimedia extensions."
   :type '(alist :key-type string :value-type string)
   :group 'mediawiki)
 
@@ -118,9 +179,20 @@ Falls back to the built-in `js-json-mode', or `js-mode' if needed."
    (t (js-mode))))
 
 (defun mediawiki-page-mode-for-content-type ()
-  "Return the configured major mode for the current page's content type."
-  (or (cdr (assoc mediawiki-content-model mediawiki-content-model-modes))
-      (cdr (assoc mediawiki-content-format mediawiki-content-format-modes))))
+  "Return the configured major mode for the current page's content type.
+Prefer a mode mapped directly from `mediawiki-content-model', then one
+mapped from `mediawiki-content-format'; skip modes that are unavailable
+when a later fallback is usable."
+  (let ((modes (delq nil
+                     (list (cdr (assoc mediawiki-content-model
+                                       mediawiki-content-model-modes))
+                           (cdr (assoc mediawiki-content-format
+                                       mediawiki-content-format-modes)))))
+        found)
+    (dolist (mode modes)
+      (when (and (null found) (fboundp mode))
+        (setq found mode)))
+    (or found (car modes))))
 
 (defun mediawiki-page--apply-content-model-mode ()
   "Select the configured major mode for the current page's content type.
