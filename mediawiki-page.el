@@ -141,7 +141,8 @@ brings its own site along, so the page opens on the wiki it came from."
   "Save the current buffer as a page on the current site.
 Prompt for a SUMMARY if one isn't given."
   (interactive "sSummary: ")
-  (when (not (eq major-mode 'mediawiki-mode))
+  (unless (or (derived-mode-p 'mediawiki-mode)
+              (and mediawiki-site mediawiki-page-title))
     (error "Not a mediawiki-mode buffer"))
   (if (null mediawiki-site)
     (mediawiki-site))

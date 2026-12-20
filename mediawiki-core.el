@@ -69,6 +69,7 @@ per-session later."
 (defvar-local mediawiki-site nil
   "The current mediawiki site from `mediawiki-site-alist'.
 If not set, defaults to `mediawiki-site-default'.")
+(put 'mediawiki-site 'permanent-local t)
 
 (defvar mediawiki-page-history '()
   "Assoc list of visited pages on this MW site.")

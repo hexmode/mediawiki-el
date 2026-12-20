@@ -866,6 +866,14 @@ line.  It does not promote the whole tree!"
 (defvar-local mediawiki-basetimestamp nil
   "The base timestamp for this page.")
 
+;; Keep the wiki page identity when switching major modes, for example to
+;; lua-mode while editing a Module: page.  See issue #70.
+(dolist (variable '(mediawiki-page-title
+                    mediawiki-edittoken
+                    mediawiki-starttimestamp
+                    mediawiki-basetimestamp))
+  (put variable 'permanent-local t))
+
 ;;;###autoload
 (define-derived-mode mediawiki-mode text-mode "MW"
   "Major mode for editing articles written in MediaWiki's wikitext.

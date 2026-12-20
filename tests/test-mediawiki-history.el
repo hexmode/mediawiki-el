@@ -112,6 +112,51 @@
         (should (vectorp (cadr first-entry)))
         (should (= (length (cadr first-entry)) 5))))))
 
+(ert-deftest test-mediawiki-history-sorts-by-timestamp ()
+  "History sorts by the real revision timestamp, not the relative label.
+Issue #69: lexicographic sorting put \"11 months ago\" between
+\"1 month ago\" and \"2 months ago\"."
+  (with-temp-buffer
+    (mediawiki-history-mode)
+    (let* ((now (current-time))
+           (old-ts (format-time-string
+                    "%Y-%m-%dT%TZ"
+                    (time-subtract now (* 330 86400)) t))
+           (mid-ts (format-time-string
+                    "%Y-%m-%dT%TZ"
+                    (time-subtract now (* 60 86400)) t))
+           (new-ts (format-time-string
+                    "%Y-%m-%dT%TZ"
+                    (time-subtract now (* 30 86400)) t))
+           (mediawiki-history--page-title "Test Page")
+           (mediawiki-history--revisions
+            (list (list (cons 'revid 100) (cons 'timestamp old-ts)
+                        (cons 'user "U") (cons 'comment "old"))
+                  (list (cons 'revid 200) (cons 'timestamp mid-ts)
+                        (cons 'user "U") (cons 'comment "mid"))
+                  (list (cons 'revid 300) (cons 'timestamp new-ts)
+                        (cons 'user "U") (cons 'comment "new")))))
+      (mediawiki-history--refresh-table)
+      (tabulated-list-print)
+      ;; Default sort key is descending: newest first.
+      (should (equal (mapcar #'car tabulated-list-entries)
+                     '(300 200 100)))
+      (setq tabulated-list-sort-key (cons "Date" nil))
+      (tabulated-list-print)
+      (should (equal (mapcar #'car tabulated-list-entries)
+                     '(100 200 300))))))
+
+(ert-deftest test-mediawiki-history-entry-keeps-timestamp-for-sorting ()
+  "The displayed date cell keeps its raw timestamp in a text property."
+  (let* ((mock-rev '((revid . 101)
+                     (timestamp . "2026-01-01T00:00:00Z")
+                     (user . "TestUser")))
+         (mediawiki-history--page-title "Test Page")
+         (entry (mediawiki-history--make-entry mock-rev)))
+    (should (string= "2026-01-01T00:00:00Z"
+                     (get-text-property 0 'mediawiki-timestamp
+                                        (aref entry 1))))))
+
 (provide 'test-mediawiki-history)
 
 ;;; test-mediawiki-history.el ends here

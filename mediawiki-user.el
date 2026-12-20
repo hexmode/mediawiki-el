@@ -83,6 +83,13 @@ Interactively, prompt for USERNAME and use the current site."
     map)
   "Keymap for `mediawiki-user-contributions-mode'.")
 
+(defun mediawiki-user--date-sorter (a b)
+  "Compare tabulated contribution entries A and B by timestamp.
+The Date column displays relative times, so compare the raw timestamp
+kept in the cell instead."
+  (mediawiki-timestamp-cell< (aref (cadr a) 2)
+                             (aref (cadr b) 2)))
+
 (define-derived-mode mediawiki-user-contributions-mode tabulated-list-mode
   "MW-Contribs"
   "Major mode for browsing user contributions.
@@ -90,7 +97,7 @@ Interactively, prompt for USERNAME and use the current site."
   (setq tabulated-list-format
         (vector (list "Rev"   10 t :right-align t)
                 (list "Page"  40 t)
-                (list "Date"  20 t)
+                (list "Date"  20 #'mediawiki-user--date-sorter)
                 (list "Change" 8 t :right-align t)
                 (list "Summary" 0 nil)))
   (setq tabulated-list-sort-key (cons "Date" t))
@@ -132,7 +139,7 @@ With prefix argument ARG, prompt for a new limit."
 The id is the revid for the entry."
   (let* ((revid   (alist-get 'revid contrib))
          (title   (alist-get 'title contrib))
-         (ts      (mediawiki-format-timestamp
+         (ts      (mediawiki-format-timestamp-sortable
                    (alist-get 'timestamp contrib)))
          (comment (or (alist-get 'comment contrib) ""))
          (sizediff (alist-get 'sizediff contrib))

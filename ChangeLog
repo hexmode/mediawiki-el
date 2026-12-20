@@ -1,5 +1,27 @@
 2026-12-20  Mark A. Hershberger  <mah@everybody.org>
 
+	* README.mediawiki: Document editing Module: pages in lua-mode without losing page state.
+
+	* tests/test-mediawiki-page.el (test-mediawiki-save-after-mode-switch): Cover saving after switching to another major mode and back.
+
+	* tests/test-mediawiki-mode.el (test-mediawiki-mode-page-state-survives-mode-switch): Cover preserving page metadata across major-mode switches.
+
+	* tests/test-mediawiki-user.el (test-mediawiki-user-contributions-sort-by-timestamp): Cover chronological date sorting in contributions.
+
+	* tests/test-mediawiki-history.el (test-mediawiki-history-sorts-by-timestamp): Cover chronological date sorting despite relative labels and preserving the raw timestamp in date cells.
+
+	* mediawiki-page.el (mediawiki-save): Allow saving when a buffer carries page metadata even if another major mode is active, so a Module: page edited in lua-mode can be saved.
+
+	* mediawiki-mode.el (mediawiki-mode): Mark page title, edit token, and timestamp variables permanent-local so switching to lua-mode and back does not lose the page metadata (issue #70).
+
+	* mediawiki-core.el (mediawiki-site): Mark `mediawiki-site' permanent-local so switching major modes keeps the page's site.
+
+	* mediawiki-user.el (mediawiki-user--date-sorter): Sort the Date column by raw timestamp, matching the history browser.
+
+	* mediawiki-history.el (mediawiki-history--date-sorter): Sort the Date column by revision timestamp instead of the displayed relative time (issue #69).
+
+	* mediawiki-utils.el (mediawiki-format-timestamp-sortable): New helpers: keep the raw ISO 8601 timestamp in a text property on relative-time cells and compare cells by that timestamp.
+
 	* mediawiki.el: Bump version to 4.4.0.
 
 	* mediawiki-core.el (mediawiki-version): Bump version to 4.4.0; this is the User-Agent value.

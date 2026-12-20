@@ -123,6 +123,13 @@ The newest revision is first in the list."
                         (list (cons (cons 'sizediff nil) last-rev)))
                result))))
 
+(defun mediawiki-history--date-sorter (a b)
+  "Compare tabulated history entries A and B by revision timestamp.
+The Date column displays relative times, which do not sort
+lexicographically, so compare the raw timestamp kept in the cell."
+  (mediawiki-timestamp-cell< (aref (cadr a) 1)
+                             (aref (cadr b) 1)))
+
 (defun mediawiki-history--make-entry (rev)
   "Create a `tabulated-list' entry vector from revision alist REV.
 The vector contains: Rev ID, Date, User, Change size, and Comment.
@@ -136,7 +143,7 @@ compatibility."
          (sizediff (alist-get 'sizediff rev))
          (minor (alist-get 'minor rev))
          (size-str (mediawiki-format-size-change sizediff))
-         (date-str (if timestamp (mediawiki-format-timestamp timestamp) ""))
+         (date-str (mediawiki-format-timestamp-sortable timestamp))
          (user-str (or user ""))
          (summary (or comment ""))
          (rev-str (propertize (format "%d" revid)
@@ -317,7 +324,7 @@ diffing, and reverting.
 \\{mediawiki-history-mode-map}"
   (setq tabulated-list-format
         [("Rev" 10 t :right-align t)
-         ("Date" 20 t)
+         ("Date" 20 mediawiki-history--date-sorter)
          ("User" 20 t)
          ("Change" 8 t :right-align t)
          ("Summary" 0 nil)])

@@ -14,6 +14,7 @@ The package has been reorganized into a modular structure for better maintainabi
 * <code>completion-at-point</code> for <code>[[wiki links]]</code>, including through company-mode's <code>company-capf</code> backend.
 * Password/clientlogin authentication with auth-source support, and OAuth 2.0.
 * Page lookup follows the query API's title normalizations (for example, opening <code>WP:Teahouse</code> finds <code>Wikipedia:Teahouse</code>); customize <code>mediawiki-follow-title-normalizations</code> to turn this off.
+* Page identity survives switching major modes, so a <code>Module:</code> page can be edited in <code>lua-mode</code> and still saved with <code>M-x mediawiki-save</code> or after switching back to <code>mediawiki-mode</code>.
 
 === Installation ===
 

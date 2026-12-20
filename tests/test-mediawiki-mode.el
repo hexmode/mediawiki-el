@@ -565,6 +565,28 @@ buffer-offer-save=t makes Emacs prompt before killing a modified buffer."
   (should (eq (lookup-key mediawiki-mode-map (kbd "C-c C-f C-h"))
               #'mediawiki-insert-hline)))
 
+(ert-deftest test-mediawiki-mode-page-state-survives-mode-switch ()
+  "Page identity survives switching to another major mode (issue #70).
+For example, enabling lua-mode to edit a Module: page must not wipe the
+widget site and title needed to save it later."
+  (with-temp-buffer
+    (mediawiki-mode)
+    (setq mediawiki-site "Wikipedia"
+          mediawiki-page-title "Module:Example"
+          mediawiki-edittoken "token"
+          mediawiki-basetimestamp "2026-01-01T00:00:00Z"
+          mediawiki-starttimestamp "2026-01-01T00:00:01Z")
+    (fundamental-mode)
+    (should (equal mediawiki-site "Wikipedia"))
+    (should (equal mediawiki-page-title "Module:Example"))
+    (should (equal mediawiki-edittoken "token"))
+    (should (equal mediawiki-basetimestamp "2026-01-01T00:00:00Z"))
+    (should (equal mediawiki-starttimestamp "2026-01-01T00:00:01Z"))
+    (mediawiki-mode)
+    (should (equal mediawiki-site "Wikipedia"))
+    (should (equal mediawiki-page-title "Module:Example"))
+    (should (local-variable-p 'mediawiki-page-title))))
+
 (provide 'test-mediawiki-mode)
 
 ;;; test-mediawiki-mode.el ends here

@@ -253,6 +253,36 @@
 
   (should (ring-p mediawiki-page-ring)))
 
+(ert-deftest test-mediawiki-save-after-mode-switch ()
+  "A page can be saved after switching to another mode and back (issue #70)."
+  (let ((saved nil))
+    (cl-letf (((symbol-function 'mediawiki-save-page)
+               (lambda (site title summary content &optional _trynum)
+                 (setq saved (list site title summary content)))))
+      (with-temp-buffer
+        (mediawiki-mode)
+        (setq mediawiki-site "Wikipedia"
+              mediawiki-page-title "Module:Example")
+        (insert "return {}")
+        ;; Simulate enabling lua-mode, then trying to save from it.
+        (fundamental-mode)
+        (mediawiki-save "update module")
+        (should (equal saved
+                       '("Wikipedia" "Module:Example"
+                         "update module" "return {}"))))
+      ;; Switching back to mediawiki-mode also keeps the metadata.
+      (with-temp-buffer
+        (mediawiki-mode)
+        (setq mediawiki-site "Wikipedia"
+              mediawiki-page-title "Module:Example")
+        (insert "return {}")
+        (fundamental-mode)
+        (mediawiki-mode)
+        (mediawiki-save "update module")
+        (should (equal saved
+                       '("Wikipedia" "Module:Example"
+                         "update module" "return {}")))))))
+
 (provide 'test-mediawiki-page)
 
 ;;; test-mediawiki-page.el ends here

@@ -97,6 +97,26 @@ Returns \"just now\", \"5 minutes ago\", \"2 hours ago\", \"3 days ago\", etc."
       (let ((months (floor seconds 2419200)))
         (format "%s month%s ago" months (if (= months 1) "" "s")))))))
 
+(defun mediawiki-format-timestamp-sortable (timestamp)
+  "Format TIMESTAMP for display while retaining it for sorting.
+Returns an empty string when TIMESTAMP is nil.  The returned string
+carries the original ISO 8601 timestamp in the `mediawiki-timestamp'
+text property so a tabulated list can sort chronologically while
+showing relative times."
+  (if timestamp
+      (propertize (mediawiki-format-timestamp timestamp)
+                  'mediawiki-timestamp timestamp)
+    ""))
+
+(defun mediawiki-timestamp-cell< (a b)
+  "Return non-nil when timestamp display cell A is earlier than B.
+A and B are strings produced by `mediawiki-format-timestamp-sortable'."
+  (let ((ta (and (stringp a)
+                 (get-text-property 0 'mediawiki-timestamp a)))
+        (tb (and (stringp b)
+                 (get-text-property 0 'mediawiki-timestamp b))))
+    (string< (or ta "") (or tb ""))))
+
 (defun mediawiki-format-size-change (sizediff)
   "Format a byte size change for display.
 Returns \"+123\", \"-45\", or \"0\" for nil/zero.  Adds propertize for colors:

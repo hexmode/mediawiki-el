@@ -73,6 +73,38 @@
   (should (functionp 'mediawiki-user-diff-previous))
   (should (functionp 'mediawiki-user-browse-revision)))
 
+(ert-deftest test-mediawiki-user-contributions-sort-by-timestamp ()
+  "Contributions sort by raw timestamp despite relative date labels."
+  (with-temp-buffer
+    (mediawiki-user-contributions-mode)
+    (let* ((now (current-time))
+           (old-ts (format-time-string
+                    "%Y-%m-%dT%TZ"
+                    (time-subtract now (* 330 86400)) t))
+           (mid-ts (format-time-string
+                    "%Y-%m-%dT%TZ"
+                    (time-subtract now (* 60 86400)) t))
+           (new-ts (format-time-string
+                    "%Y-%m-%dT%TZ"
+                    (time-subtract now (* 30 86400)) t))
+           (mediawiki-user--contribs
+            (list (list (cons 'revid 100) (cons 'title "A")
+                        (cons 'timestamp old-ts))
+                  (list (cons 'revid 200) (cons 'title "B")
+                        (cons 'timestamp mid-ts))
+                  (list (cons 'revid 300) (cons 'title "C")
+                        (cons 'timestamp new-ts)))))
+      (setq tabulated-list-entries
+            (mapcar #'mediawiki-user--make-entry
+                    mediawiki-user--contribs))
+      (tabulated-list-print)
+      (should (equal (mapcar #'car tabulated-list-entries)
+                     '(300 200 100)))
+      (setq tabulated-list-sort-key (cons "Date" nil))
+      (tabulated-list-print)
+      (should (equal (mapcar #'car tabulated-list-entries)
+                     '(100 200 300))))))
+
 (provide 'test-mediawiki-user)
 
 ;;; test-mediawiki-user.el ends here
